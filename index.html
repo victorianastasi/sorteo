@@ -13,9 +13,29 @@
     <link rel="stylesheet" href="./styles.css" />
     <script src="./app.js" type="module"></script>
   </head>
-  <body>
+  <body class="is-loading">
+    <div class="page-loader" id="page-loader" role="status" aria-live="polite">
+      <div class="loader-content">
+        <div class="loader-illustration" aria-hidden="true">
+          <span class="loader-orbit"></span>
+          <span class="loader-spark">✦</span>
+          <span class="loader-spark">✧</span>
+          <span class="loader-gift"><span class="gift-icon"></span></span>
+        </div>
+        <p class="loader-title">Preparando la magia…</p>
+        <p class="loader-caption">Los duendes están acomodando los regalos.</p>
+        <div class="loader-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        <noscript><p class="loader-noscript">Activá JavaScript para abrir tu regalo o realizar el sorteo.</p></noscript>
+      </div>
+    </div>
     <a class="skip-link" href="#contenido">Ir al contenido</a>
     <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="magic-celebration" id="magic-celebration" aria-hidden="true" hidden>
+      <div class="santa-flight">
+        <div class="flight-trail"><span>✦</span><span>✧</span><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
+        <img src="./assets/santa-sleigh.svg" width="540" height="235" alt="" />
+      </div>
+    </div>
     <div class="top-ribbon" aria-hidden="true"></div>
     <header class="site-header">
       <a class="brand" href="./" aria-label="Amigo Invisible, inicio">
@@ -29,7 +49,7 @@
       <span class="header-edition" id="recipient-edition" hidden>EDICIÓN NAVIDAD 2026</span>
     </header>
 
-    <main id="contenido">
+    <main id="contenido" aria-busy="true">
       <div id="organizer-view" hidden>
         <section class="hero" aria-labelledby="hero-title">
           <div class="hero-copy">
@@ -50,7 +70,7 @@
         <section class="facts-strip" aria-label="Detalles del intercambio">
           <div><span class="fact-symbol" aria-hidden="true">✦</span><span>La ocasión<strong>Navidad 2026</strong></span></div>
           <div><span class="fact-symbol" aria-hidden="true">♧</span><span>El presupuesto<strong>Hasta $70.000</strong></span></div>
-          <div><span class="fact-symbol" aria-hidden="true">♡</span><span>La única regla<strong>¡Guardá el secreto!</strong></span></div>
+          <div><span class="fact-symbol" aria-hidden="true">♡</span><span>La consigna<strong>¡Guardá el secreto!</strong></span></div>
         </section>
 
         <section class="draw-section" id="sorteo" aria-labelledby="draw-title">
@@ -65,8 +85,19 @@
               </form>
               <p id="form-error" class="form-error" role="alert"></p>
               <div class="participants-list" id="participants-list" aria-label="Participantes"></div>
-              <div class="empty-state" id="empty-state"><span aria-hidden="true">✳</span><p>Acá hay lugar para todos.<br /><span>Agregá al menos 2 personas para empezar.</span></p></div>
-              <div class="draw-actions"><button class="button primary draw-button" id="draw-button" type="button"><span class="gift-icon" aria-hidden="true"></span> ¡Sortear amigos invisibles!</button><p><span aria-hidden="true">✧</span> Nadie se saca a sí mismo. Todos reciben un regalo.</p></div>
+              <div class="empty-state" id="empty-state"><span aria-hidden="true">✳</span><p>Acá hay lugar para todos.<br /><span>Agregá al menos 3 personas para empezar.</span></p></div>
+              <div class="draw-rules">
+                <h4>Las reglas del sorteo</h4>
+                <ul>
+                  <li>Nadie se saca a sí mismo.</li>
+                  <li>Todos tienen una persona a quien regalarle.</li>
+                  <li>Todos reciben un regalo.</li>
+                  <li>No hay asignaciones repetidas.</li>
+                  <li>Si A le regala a B, B no le regala a A.</li>
+                </ul>
+                <p>Se necesitan al menos 3 personas para evitar parejas recíprocas.</p>
+              </div>
+              <div class="draw-actions"><button class="button primary draw-button" id="draw-button" type="button"><span class="gift-icon" aria-hidden="true"></span> ¡Sortear amigos invisibles!</button><p><span aria-hidden="true">✧</span> Sin parejas recíprocas. Todos regalan y reciben.</p></div>
               <button class="text-button import-button" type="button" id="import-button">¿Ya hiciste un sorteo? Recuperar una copia</button>
             </section>
             <aside class="christmas-note">
@@ -98,13 +129,12 @@
         <div id="reveal-content" hidden>
           <div class="reveal-gift" aria-hidden="true"><span class="gift-icon"></span><span>✦</span><span>✧</span></div>
           <p class="recipient-greeting" id="recipient-greeting"></p>
-          <p class="recipient-greeting">¡El sorteo del Amigo Invisible ya está hecho y la suerte decidió!</p>
           <h2 id="reveal-title">Tu amigo invisible es…</h2>
-          <div class="secret-paper"><span class="paper-caption">ESTA NAVIDAD TE TOCA REGALARLE A</span><strong id="recipient-name"></strong><span class="paper-heart" aria-hidden="true">🎄🎁</span></div>
-          <p class="reveal-copy">¡Modo duende activado! Ahora te toca hacer un poquito de magia navideña ✦</p>
+          <div class="secret-paper"><span class="paper-caption">ESTA NAVIDAD TE TOCA REGALARLE A</span><strong id="recipient-name"></strong><span class="paper-heart" aria-hidden="true">♡</span></div>
+          <p class="reveal-copy">✦ Ahora te toca hacer un poquito de magia navideña</p>
           <div class="reveal-details">
             <div class="reveal-budget"><span aria-hidden="true">💰</span> Presupuesto: <strong>hasta $70.000</strong></div>
-            <div class="reveal-budget"><span aria-hidden="true">🤫</span> Misión: <strong>guardar el secreto, ¡ni una pista!</strong></div>
+            <div class="reveal-budget"><span aria-hidden="true">🤫</span> Misión: <strong>guardar el secreto</strong></div>
             <div class="reveal-budget"><span aria-hidden="true">🎁</span> Desafío: <strong>¡sorprender y sacar una sonrisa!</strong></div>
           </div>
           <button class="button primary" type="button" id="celebrate-button">¡Que empiece la magia! <span aria-hidden="true">✧</span></button>

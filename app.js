@@ -1,5 +1,6 @@
-import { parseNames, drawAssignments, createToken, readToken, validateBackup } from './lib/draw.js';
+import { MIN_PARTICIPANTS, parseNames, drawAssignments, createToken, readToken, createPersonalLink, compactDraw } from './lib/draw.js';
 import { setupConfetti } from './lib/confetti.js';
+import { setupCelebration } from './lib/celebration.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'amigo-invisible-navidad-2026-v1';
@@ -10,9 +11,11 @@ let toastTimer;
 let routeRevision = 0;
 let initialLoad = true;
 const confetti = setupConfetti($('#confetti'), $('#motion-button'));
+const celebration = setupCelebration($('#magic-celebration'));
 
-function toast(message) {
+function toast(message, large = false) {
   clearTimeout(toastTimer);
+  $('#toast').classList.toggle('toast-celebration', large);
   $('#toast').textContent = message;
   $('#toast').hidden = false;
   toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4500);
@@ -72,13 +75,6 @@ $('#participants-form').addEventListener('submit', event => {
   if (addNames()) $('#names').focus();
 });
 
-function personalLink(token) {
-  const url = new URL(location.href);
-  url.search = '';
-  url.hash = `regalo=${token}`;
-  return url.href;
-}
-
 async function copyLink(link, button, name) {
   try {
     await navigator.clipboard.writeText(link);
@@ -124,7 +120,7 @@ function renderResults(focus = false) {
   const list = $('#result-list');
   list.replaceChildren();
   for (const { giver, token } of currentDraw.entries) {
-    const link = personalLink(token);
+    const link = createPersonalLink(location.href, giver, token);
     const row = document.createElement('li');
     row.className = 'result-row';
     const info = document.createElement('div');
@@ -169,8 +165,8 @@ function renderResults(focus = false) {
 
 $('#draw-button').addEventListener('click', async () => {
   if ($('#names').value.trim() && !addNames()) return;
-  if (names.length < 2) {
-    $('#form-error').textContent = 'Agregá al menos 2 personas para hacer el sorteo.';
+  if (names.length < MIN_PARTICIPANTS) {
+    $('#form-error').textContent = `Agregá al menos ${MIN_PARTICIPANTS} personas para hacer el sorteo sin parejas recíprocas.`;
     $('#names').focus();
     return;
   }
@@ -229,7 +225,7 @@ $('#import-file').addEventListener('change', async event => {
   if (!file) return;
   try {
     if (file.size > 400000) throw new Error('Esta copia es demasiado grande. Elegí el archivo JSON que descargaste de este sorteo.');
-    const restored = await validateBackup(JSON.parse(await file.text()));
+    const restored = await compactDraw(JSON.parse(await file.text()));
     currentDraw = restored;
     const saved = save(STORAGE_KEY, restored);
     renderResults(true);
@@ -240,7 +236,11 @@ $('#import-file').addEventListener('change', async event => {
   } finally { event.target.value = ''; }
 });
 
-$('#celebrate-button').addEventListener('click', () => { confetti.burst(); toast('¡Feliz Navidad! Que el secreto dure hasta el regalo ♡'); });
+$('#celebrate-button').addEventListener('click', () => {
+  confetti.burst();
+  celebration.play();
+  toast('¡Feliz\u00a0Navidad! Que el secreto dure hasta el regalo\u00a0♡', true);
+});
 
 async function route() {
   const revision = ++routeRevision;
@@ -275,7 +275,8 @@ async function route() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        currentDraw = await validateBackup(JSON.parse(stored));
+        currentDraw = await compactDraw(JSON.parse(stored));
+        save(STORAGE_KEY, currentDraw);
         renderResults();
       } else {
         const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]');
@@ -287,4 +288,24 @@ async function route() {
 }
 
 addEventListener('hashchange', route);
-route();
+
+const pageSections = document.querySelectorAll('.site-header, #contenido, .site-footer');
+pageSections.forEach(section => { section.inert = true; });
+const resourcesReady = document.readyState === 'complete'
+  ? Promise.resolve()
+  : new Promise(resolve => addEventListener('load', resolve, { once: true }));
+
+// Wait for both the assets and the personal result (or saved draw), with no artificial delay.
+Promise.all([route(), resourcesReady])
+  .catch(() => toast('No pudimos preparar la pantalla. Recargá la página para intentar de nuevo.'))
+  .finally(() => {
+    const loader = $('#page-loader');
+    $('#contenido').setAttribute('aria-busy', 'false');
+    pageSections.forEach(section => { section.inert = false; });
+    document.body.classList.remove('is-loading');
+    loader.classList.add('is-ready');
+    setTimeout(() => {
+      loader.hidden = true;
+      if (!$('#recipient-view').hidden && !$('#reveal-content').hidden) celebration.play();
+    }, 250);
+  });
