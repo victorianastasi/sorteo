@@ -1,0 +1,10 @@
+node_modules/
+.npm-cache/
+dist/
+.netlify/
+test-results/
+entregables/
+*.log
+.env
+.env.*
+!.env.example

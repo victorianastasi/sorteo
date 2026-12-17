@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#174c3c" />
+    <meta name="description" content="Sorteo de Amigo Invisible Navidad 2026. Armá el grupo, compartí los enlaces por WhatsApp y regalá una sonrisa. Presupuesto: hasta $70.000." />
+    <meta name="referrer" content="no-referrer" />
+    <meta property="og:title" content="Amigo Invisible · Navidad 2026" />
+    <meta property="og:description" content="Un regalo, una sonrisa y un secreto navideño. Presupuesto: hasta $70.000." />
+    <title>Amigo Invisible · Navidad 2026</title>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" type="module"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Ir al contenido</a>
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <div class="top-ribbon" aria-hidden="true"></div>
+    <header class="site-header">
+      <a class="brand" href="./" aria-label="Amigo Invisible, inicio">
+        <span class="brand-icon" aria-hidden="true">✳</span>
+        <span>amigo<span class="brand-second">invisible</span></span>
+      </a>
+      <nav aria-label="Navegación principal" id="main-nav">
+        <a class="how-link" href="#como-funciona">Cómo funciona</a>
+        <a class="nav-button" href="#sorteo">Armá tu sorteo <span aria-hidden="true">✦</span></a>
+      </nav>
+      <span class="header-edition" id="recipient-edition" hidden>EDICIÓN NAVIDAD 2026</span>
+    </header>
+
+    <main id="contenido">
+      <div id="organizer-view" hidden>
+        <section class="hero" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <span class="eyebrow"><span aria-hidden="true">✦</span> NAVIDAD 2026 · QUE EMPIECE LA MAGIA</span>
+            <h1 id="hero-title">Un regalo.<br />Mil sonrisas.<br /><em>Un gran secreto.</em></h1>
+            <p>Juntá a tus personas favoritas y dejá el resto al azar.<br class="desktop-break" /> Esta Navidad, la sorpresa empieza acá.</p>
+            <a class="button primary hero-cta" href="#sorteo"><span class="gift-icon" aria-hidden="true"></span> Hagamos el sorteo</a>
+            <div class="hero-note"><span aria-hidden="true">♡</span> Sin cuentas. Sin vueltas. Con mucho espíritu navideño.</div>
+          </div>
+          <div class="hero-art">
+            <span class="art-caption">hecho con ilusión</span>
+            <img src="./assets/christmas-gifts.svg" width="560" height="480" alt="Regalos navideños rojos, verdes y rosados, con moños y estrellas" />
+            <span class="art-sticker"><span aria-hidden="true">✧</span> UN POQUITO<br />DE MAGIA</span>
+            <span class="art-doodle" aria-hidden="true">✳</span>
+          </div>
+        </section>
+
+        <section class="facts-strip" aria-label="Detalles del intercambio">
+          <div><span class="fact-symbol" aria-hidden="true">✦</span><span>La ocasión<strong>Navidad 2026</strong></span></div>
+          <div><span class="fact-symbol" aria-hidden="true">♧</span><span>El presupuesto<strong>Hasta $70.000</strong></span></div>
+          <div><span class="fact-symbol" aria-hidden="true">♡</span><span>La única regla<strong>¡Guardá el secreto!</strong></span></div>
+        </section>
+
+        <section class="draw-section" id="sorteo" aria-labelledby="draw-title">
+          <div class="section-heading"><span class="eyebrow">EL MEJOR REGALO ES COMPARTIR</span><h2 id="draw-title">La magia empieza con tu grupo<span>.</span></h2><p>Vos ponés los nombres. Nosotros mezclamos los papelitos.</p></div>
+          <div class="setup-grid" id="setup-panel">
+            <section class="setup-card" aria-labelledby="participants-title">
+              <div class="card-title-row"><h3 id="participants-title">¿Quiénes se suman?</h3><span class="count-pill" id="participant-count">0 personas</span></div>
+              <form id="participants-form">
+                <label for="names">Nombre de cada participante</label>
+                <p class="field-hint" id="names-hint">Podés agregar varios, separados por comas o saltos de línea.</p>
+                <div class="input-row"><textarea id="names" rows="2" maxlength="8000" placeholder="Ej.: Sofi, Nico, Juli, Fede…" aria-describedby="names-hint form-error"></textarea><button class="button add-button" type="submit"><span aria-hidden="true">+</span> Agregar</button></div>
+              </form>
+              <p id="form-error" class="form-error" role="alert"></p>
+              <div class="participants-list" id="participants-list" aria-label="Participantes"></div>
+              <div class="empty-state" id="empty-state"><span aria-hidden="true">✳</span><p>Acá hay lugar para todos.<br /><span>Agregá al menos 2 personas para empezar.</span></p></div>
+              <div class="draw-actions"><button class="button primary draw-button" id="draw-button" type="button"><span class="gift-icon" aria-hidden="true"></span> ¡Sortear amigos invisibles!</button><p><span aria-hidden="true">✧</span> Nadie se saca a sí mismo. Todos reciben un regalo.</p></div>
+              <button class="text-button import-button" type="button" id="import-button">¿Ya hiciste un sorteo? Recuperar una copia</button>
+            </section>
+            <aside class="christmas-note">
+              <span class="note-spark" aria-hidden="true">✳</span>
+              <span class="eyebrow">QUERIDO AMIGO INVISIBLE…</span>
+              <h3>Lo lindo está<br />en el detalle.</h3>
+              <p>No hace falta gastar de más para regalar algo especial.</p>
+              <div class="budget-ticket"><span>TOPE POR REGALO</span><strong>$70.000</strong><span>Mucho cariño: sin límite ♡</span></div>
+              <p class="note-footer">Elegí con ganas.<br /> Envolvé con amor.<br /> <strong>Y no cuentes nada.</strong></p>
+            </aside>
+          </div>
+
+          <section class="results-card" id="results-panel" aria-labelledby="results-title" hidden>
+            <div class="results-intro"><span class="success-star" aria-hidden="true">✦</span><div><h3 id="results-title" tabindex="-1">¡Los papelitos ya tienen dueño!</h3><p>Mandale a cada persona su enlace. Al abrirlo, verá directamente a quién le tocó.</p></div></div>
+            <p class="privacy-note">Cada enlace es personal. Enviáselo solo a la persona indicada y pedile que guarde el secreto.</p>
+            <p class="local-warning" id="local-warning" hidden>Estás probando en tu computadora. Para compartir enlaces que otras personas puedan abrir, publicá la web en Netlify y hacé el sorteo desde esa dirección.</p>
+            <ul class="result-list" id="result-list"></ul>
+            <div class="results-footer"><button class="button secondary" id="download-button" type="button">Guardar copia del sorteo</button><button class="text-button" id="reset-button" type="button">Hacer un nuevo sorteo</button></div>
+            <p class="save-note" id="save-note">Este sorteo se guarda en este navegador. Descargá una copia para recuperarlo en otro dispositivo.</p>
+          </section>
+        </section>
+
+        <section class="how-section" id="como-funciona" aria-labelledby="how-title"><span class="eyebrow">POQUITOS PASOS, MUCHA ILUSIÓN</span><h2 id="how-title">Así de fácil. Así de especial.</h2><div class="steps"><article><span class="step-icon red-icon" aria-hidden="true">☺</span><h3>Reuní a tu grupo</h3><p>Agregá los nombres de quienes se suman a este intercambio navideño.</p></article><article><span class="step-icon green-icon" aria-hidden="true">✳</span><h3>Dejá que pase la magia</h3><p>Un clic, papelitos al aire y cada persona tiene su amigo invisible.</p></article><article><span class="step-icon pink-icon" aria-hidden="true">♡</span><h3>Compartí la sorpresa</h3><p>Enviá cada enlace por WhatsApp. Solo queda elegir un regalo con amor.</p></article></div></section>
+      </div>
+
+      <section class="reveal-section" id="recipient-view" aria-labelledby="reveal-title" hidden>
+        <span class="eyebrow">SORTEO DE AMIGO INVISIBLE · NAVIDAD 2026</span>
+        <div id="reveal-loading" class="loading-note" role="status">Abriendo tu papelito…</div>
+        <div id="reveal-content" hidden>
+          <div class="reveal-gift" aria-hidden="true"><span class="gift-icon"></span><span>✦</span><span>✧</span></div>
+          <p class="recipient-greeting" id="recipient-greeting"></p>
+          <p class="recipient-greeting">¡El sorteo del Amigo Invisible ya está hecho y la suerte decidió!</p>
+          <h2 id="reveal-title">Tu amigo invisible es…</h2>
+          <div class="secret-paper"><span class="paper-caption">ESTA NAVIDAD TE TOCA REGALARLE A</span><strong id="recipient-name"></strong><span class="paper-heart" aria-hidden="true">🎄🎁</span></div>
+          <p class="reveal-copy">¡Modo duende activado! Ahora te toca hacer un poquito de magia navideña ✦</p>
+          <div class="reveal-details">
+            <div class="reveal-budget"><span aria-hidden="true">💰</span> Presupuesto: <strong>hasta $70.000</strong></div>
+            <div class="reveal-budget"><span aria-hidden="true">🤫</span> Misión: <strong>guardar el secreto, ¡ni una pista!</strong></div>
+            <div class="reveal-budget"><span aria-hidden="true">🎁</span> Desafío: <strong>¡sorprender y sacar una sonrisa!</strong></div>
+          </div>
+          <button class="button primary" type="button" id="celebrate-button">¡Que empiece la magia! <span aria-hidden="true">✧</span></button>
+          <p class="secret-reminder">Este es tu enlace personal. Guardalo para volver a consultar.</p>
+        </div>
+        <div class="invalid-card" id="invalid-link" hidden><span aria-hidden="true">✉</span><h1>Este papelito no se pudo abrir</h1><p>El enlace parece estar incompleto o dañado. Pedile a quien organizó el sorteo que te reenvíe tu enlace completo.</p></div>
+      </section>
+      <noscript><p class="noscript-note">Activá JavaScript en tu navegador para realizar el sorteo o abrir tu regalo.</p></noscript>
+    </main>
+    <footer class="site-footer"><span class="footer-brand">amigo invisible <span aria-hidden="true">✳</span></span><p>Menos pistas. Más sonrisas. <span>Feliz Navidad 2026 ♡</span></p><button class="motion-button" id="motion-button" type="button" aria-pressed="false">Pausar papelitos</button></footer>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <dialog id="reset-dialog"><form method="dialog"><span class="dialog-star" aria-hidden="true">✳</span><h2>¿Mezclamos de nuevo?</h2><p>Se reemplazará el sorteo guardado en este navegador. Los enlaces anteriores seguirán mostrando el resultado anterior: avisale al grupo si ya los compartiste.</p><div class="dialog-actions"><button class="button secondary" value="cancel">Conservar sorteo</button><button class="button primary" value="confirm">Nuevo sorteo</button></div></form></dialog>
+    <input type="file" id="import-file" accept="application/json,.json" hidden />
+  </body>
+</html>

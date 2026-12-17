@@ -1,0 +1,290 @@
+import { parseNames, drawAssignments, createToken, readToken, validateBackup } from './lib/draw.js';
+import { setupConfetti } from './lib/confetti.js';
+
+const $ = selector => document.querySelector(selector);
+const STORAGE_KEY = 'amigo-invisible-navidad-2026-v1';
+const DRAFT_KEY = 'amigo-invisible-participantes-2026';
+let names = [];
+let currentDraw = null;
+let toastTimer;
+let routeRevision = 0;
+let initialLoad = true;
+const confetti = setupConfetti($('#confetti'), $('#motion-button'));
+
+function toast(message) {
+  clearTimeout(toastTimer);
+  $('#toast').textContent = message;
+  $('#toast').hidden = false;
+  toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4500);
+}
+
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; }
+  catch { return false; }
+}
+
+function renderNames() {
+  const list = $('#participants-list');
+  list.replaceChildren();
+  names.forEach((name, index) => {
+    const chip = document.createElement('div');
+    chip.className = 'participant-chip';
+    const label = document.createElement('span');
+    label.textContent = name;
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove-person';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Quitar a ${name}`);
+    remove.addEventListener('click', () => {
+      names.splice(index, 1);
+      save(DRAFT_KEY, names);
+      renderNames();
+      const next = list.querySelectorAll('button')[Math.min(index, names.length - 1)];
+      (next || $('#names')).focus();
+    });
+    chip.append(label, remove);
+    list.append(chip);
+  });
+  $('#participant-count').textContent = `${names.length} ${names.length === 1 ? 'persona' : 'personas'}`;
+  $('#empty-state').hidden = names.length > 0;
+}
+
+function addNames() {
+  try {
+    names = parseNames($('#names').value, names);
+    $('#names').value = '';
+    $('#names').removeAttribute('aria-invalid');
+    $('#form-error').textContent = '';
+    save(DRAFT_KEY, names);
+    renderNames();
+    return true;
+  } catch (error) {
+    $('#form-error').textContent = error.message;
+    $('#names').setAttribute('aria-invalid', 'true');
+    $('#names').focus();
+    return false;
+  }
+}
+
+$('#participants-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (addNames()) $('#names').focus();
+});
+
+function personalLink(token) {
+  const url = new URL(location.href);
+  url.search = '';
+  url.hash = `regalo=${token}`;
+  return url.href;
+}
+
+async function copyLink(link, button, name) {
+  try {
+    await navigator.clipboard.writeText(link);
+    button.textContent = '¡Copiado!';
+    toast(`Enlace de ${name} copiado.`);
+    setTimeout(() => { button.textContent = 'Copiar enlace'; }, 2500);
+  } catch {
+    // A selected readonly field keeps copying possible when clipboard permission is denied.
+    const field = document.createElement('textarea');
+    field.value = link;
+    field.readOnly = true;
+    field.setAttribute('aria-label', `Enlace personal de ${name}. Seleccionalo para copiarlo.`);
+    field.className = 'manual-copy';
+    button.closest('.result-row').append(field);
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, link.length);
+    toast('Mantené presionado el enlace o usá Ctrl+C para copiarlo.');
+    field.addEventListener('blur', () => field.remove(), { once: true });
+  }
+}
+
+function whatsappIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '1.6');
+  path.setAttribute('stroke-linejoin', 'round');
+  path.setAttribute('d', 'M20.5 11.5a8.5 8.5 0 0 1-12.7 7.4L3 20l1.2-4.6A8.5 8.5 0 1 1 20.5 11.5Z M8.2 7.2c-.8.7-.6 2.7 1.7 5s4.4 2.6 5.1 1.8l.6-1.1-2.3-1.2-.9 1c-1.3-.6-2.4-1.7-3-3l.9-.8-1.1-2.3Z');
+  svg.append(path);
+  return svg;
+}
+
+function renderResults(focus = false) {
+  if (!currentDraw) return;
+  $('#setup-panel').hidden = true;
+  $('#results-panel').hidden = false;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
+  $('#local-warning').hidden = !local;
+  const list = $('#result-list');
+  list.replaceChildren();
+  for (const { giver, token } of currentDraw.entries) {
+    const link = personalLink(token);
+    const row = document.createElement('li');
+    row.className = 'result-row';
+    const info = document.createElement('div');
+    info.className = 'person-info';
+    const avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = Array.from(giver)[0].toLocaleUpperCase('es-AR');
+    const text = document.createElement('div');
+    const name = document.createElement('strong');
+    name.className = 'person-name';
+    name.textContent = giver;
+    const status = document.createElement('span');
+    status.className = 'person-status';
+    status.textContent = 'Su papelito está listo';
+    text.append(name, status);
+    info.append(avatar, text);
+    const actions = document.createElement('div');
+    actions.className = 'share-actions';
+    const whatsapp = document.createElement('a');
+    whatsapp.className = 'button whatsapp-button';
+    whatsapp.target = '_blank';
+    whatsapp.rel = 'noopener noreferrer';
+    whatsapp.setAttribute('aria-label', `Enviar enlace de ${giver} por WhatsApp`);
+    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(`🎄 ¡Hola, ${giver}! Ya salió el Sorteo de Amigo Invisible Navidad 2026. 🎁\n\nAbrí tu enlace personal para ver a quién le regalás:\n${link}\n\nPresupuesto: hasta $70.000. ¡Guardá el secreto! 🤫`)}`;
+    whatsapp.append(whatsappIcon(), document.createTextNode('WhatsApp'));
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.className = 'button copy-button';
+    copy.textContent = 'Copiar enlace';
+    copy.setAttribute('aria-label', `Copiar enlace de ${giver}`);
+    copy.addEventListener('click', () => copyLink(link, copy, giver));
+    actions.append(whatsapp, copy);
+    row.append(info, actions);
+    list.append(row);
+  }
+  if (focus) {
+    $('#results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('#results-title').focus({ preventScroll: true });
+  }
+}
+
+$('#draw-button').addEventListener('click', async () => {
+  if ($('#names').value.trim() && !addNames()) return;
+  if (names.length < 2) {
+    $('#form-error').textContent = 'Agregá al menos 2 personas para hacer el sorteo.';
+    $('#names').focus();
+    return;
+  }
+  const button = $('#draw-button');
+  const original = button.innerHTML;
+  button.disabled = true;
+  button.textContent = 'Mezclando los papelitos…';
+  $('#form-error').textContent = '';
+  try {
+    if (!crypto.subtle) throw new Error('Para realizar el sorteo, abrí la web con HTTPS o desde localhost.');
+    const assignments = drawAssignments(names);
+    const entries = await Promise.all(assignments.map(async assignment => ({ giver: assignment.giver, token: await createToken(assignment) })));
+    currentDraw = { version: 1, edition: 2026, entries };
+    const saved = save(STORAGE_KEY, currentDraw);
+    renderResults(true);
+    if (!saved) $('#save-note').textContent = 'Tu navegador no permite guardar el sorteo. Descargá una copia ahora para no perder los enlaces.';
+    confetti.burst();
+    toast('¡Sorteo listo! Cada persona ya tiene su papelito.');
+  } catch (error) {
+    $('#form-error').textContent = error.message || 'No pudimos realizar el sorteo. Intentá de nuevo.';
+  } finally {
+    button.disabled = false;
+    button.innerHTML = original;
+  }
+});
+
+$('#download-button').addEventListener('click', () => {
+  if (!currentDraw) return;
+  const blob = new Blob([JSON.stringify(currentDraw, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = 'amigo-invisible-navidad-2026-copia-privada.json';
+  anchor.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Guardá esta copia en privado: contiene todos los enlaces.');
+});
+
+$('#reset-button').addEventListener('click', () => $('#reset-dialog').showModal());
+$('#reset-dialog').addEventListener('close', () => {
+  if ($('#reset-dialog').returnValue !== 'confirm') return;
+  names = currentDraw.entries.map(entry => entry.giver);
+  currentDraw = null;
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* UI remains usable without storage. */ }
+  save(DRAFT_KEY, names);
+  renderNames();
+  $('#results-panel').hidden = true;
+  $('#setup-panel').hidden = false;
+  $('#names').focus();
+  toast('El grupo está listo para un nuevo sorteo.');
+});
+
+$('#import-button').addEventListener('click', () => $('#import-file').click());
+$('#import-file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > 400000) throw new Error('Esta copia es demasiado grande. Elegí el archivo JSON que descargaste de este sorteo.');
+    const restored = await validateBackup(JSON.parse(await file.text()));
+    currentDraw = restored;
+    const saved = save(STORAGE_KEY, restored);
+    renderResults(true);
+    if (!saved) $('#save-note').textContent = 'No se pudo guardar en este navegador. Conservá tu archivo de copia para recuperar el sorteo.';
+    toast('Sorteo recuperado. Los resultados siguen siendo los mismos.');
+  } catch {
+    toast('No pudimos recuperar la copia. Elegí el archivo JSON original del sorteo.');
+  } finally { event.target.value = ''; }
+});
+
+$('#celebrate-button').addEventListener('click', () => { confetti.burst(); toast('¡Feliz Navidad! Que el secreto dure hasta el regalo ♡'); });
+
+async function route() {
+  const revision = ++routeRevision;
+  // Any regalo parameter, including an empty or corrupt one, must stay out of the organizer view.
+  const isRecipient = /^#regalo(?:=|$)/.test(location.hash);
+  $('#organizer-view').hidden = isRecipient;
+  $('#recipient-view').hidden = !isRecipient;
+  $('#main-nav').hidden = isRecipient;
+  $('#recipient-edition').hidden = !isRecipient;
+  if (isRecipient) {
+    $('#reveal-loading').hidden = false;
+    $('#reveal-content').hidden = true;
+    $('#invalid-link').hidden = true;
+    try {
+      const token = location.hash.slice('#regalo='.length);
+      const result = await readToken(token);
+      if (revision !== routeRevision) return;
+      $('#recipient-greeting').textContent = `¡Hola, ${result.giver}!`;
+      $('#recipient-name').textContent = result.recipient;
+      $('#reveal-content').hidden = false;
+      confetti.burst();
+    } catch {
+      if (revision !== routeRevision) return;
+      $('#invalid-link').hidden = false;
+    } finally {
+      if (revision === routeRevision) $('#reveal-loading').hidden = true;
+    }
+    return;
+  }
+  if (initialLoad) {
+    initialLoad = false;
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        currentDraw = await validateBackup(JSON.parse(stored));
+        renderResults();
+      } else {
+        const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]');
+        if (Array.isArray(draft) && draft.length) names = parseNames(draft.join('\n'));
+        renderNames();
+      }
+    } catch { toast('No se pudo recuperar el sorteo guardado. Podés importar tu copia o armar uno nuevo.'); }
+  }
+}
+
+addEventListener('hashchange', route);
+route();
