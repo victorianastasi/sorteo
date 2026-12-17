@@ -83,7 +83,10 @@ test('sorteo completo, enlaces directos y nombres pendientes', async ({ page }, 
     const message = new URL(href).searchParams.get('text');
     const link = message.match(/http:\/\/localhost:5173\/#regalo=[A-Za-z0-9_.~-]+/)[0];
     const result = await readToken(link.split('#regalo=')[1]);
-    expect(message).toContain(result.giver);
+    expect(message).toContain('🎄🎁 ¡Atención, atención! 🎁🎄');
+    expect(message).toContain(`🔗 ${link}`);
+    expect(message).toContain('🤫 *Misión:* mantener el secreto.');
+    expect(message).toContain('🎅 ¡Felices compras y que el espíritu navideño los acompañe! ✨');
     expect(message).toContain('hasta $70.000');
     assignments.push(result);
   }

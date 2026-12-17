@@ -15,10 +15,16 @@ const celebration = setupCelebration($('#magic-celebration'));
 
 function toast(message, large = false) {
   clearTimeout(toastTimer);
-  $('#toast').classList.toggle('toast-celebration', large);
-  $('#toast').textContent = message;
-  $('#toast').hidden = false;
-  toastTimer = setTimeout(() => { $('#toast').hidden = true; }, 4500);
+  const notification = $('#toast');
+  notification.classList.remove('toast-celebration');
+  notification.textContent = message;
+  notification.hidden = false;
+  if (large) {
+    // Restart the entrance and exit smoothly when the celebration is repeated.
+    void notification.offsetWidth;
+    notification.classList.add('toast-celebration');
+  }
+  toastTimer = setTimeout(() => { notification.hidden = true; }, large ? 5300 : 4500);
 }
 
 function save(key, value) {
@@ -145,7 +151,20 @@ function renderResults(focus = false) {
     whatsapp.target = '_blank';
     whatsapp.rel = 'noopener noreferrer';
     whatsapp.setAttribute('aria-label', `Enviar enlace de ${giver} por WhatsApp`);
-    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(`🎄 ¡Hola, ${giver}! Ya salió el Sorteo de Amigo Invisible Navidad 2026. 🎁\n\nAbrí tu enlace personal para ver a quién le regalás:\n${link}\n\nPresupuesto: hasta $70.000. ¡Guardá el secreto! 🤫`)}`;
+    const message = `🎄🎁 ¡Atención, atención! 🎁🎄
+¡El sorteo del Amigo Invisible ya está hecho y la suerte decidió!
+
+🥁 ¡Redoble de tambores! Ingresá al siguiente enlace para descubrir a quién te toca regalarle esta Navidad. 👇
+🔗 ${link}
+
+💰 *Presupuesto:* hasta $70.000.
+🤫 *Misión:* mantener el secreto.
+🎁 *Desafío:* sorprender con un buen regalo.
+
+¡Que empiece la búsqueda del regalo perfecto! Usen su creatividad, activen sus habilidades de detectives y, sobre todo, ¡nada de andar revelando identidades, que el chisme arruina la magia! 😂
+
+🎅 ¡Felices compras y que el espíritu navideño los acompañe! ✨`;
+    whatsapp.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
     whatsapp.append(whatsappIcon(), document.createTextNode('WhatsApp'));
     const copy = document.createElement('button');
     copy.type = 'button';
