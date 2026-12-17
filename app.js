@@ -1,10 +1,13 @@
-import { MIN_PARTICIPANTS, parseNames, drawAssignments, createToken, readToken, createPersonalLink, compactDraw } from './lib/draw.js';
+import { MIN_PARTICIPANTS, DEFAULT_BUDGET, isValidBudget, parseNames, drawAssignments, createToken, readToken, createPersonalLink, compactDraw } from './lib/draw.js';
 import { setupConfetti } from './lib/confetti.js';
 import { setupCelebration } from './lib/celebration.js';
 
 const $ = selector => document.querySelector(selector);
 const STORAGE_KEY = 'amigo-invisible-navidad-2026-v1';
 const DRAFT_KEY = 'amigo-invisible-participantes-2026';
+const BUDGET_KEY = 'amigo-invisible-presupuesto-2026';
+const PREVIOUS_DRAW_KEY = 'amigo-invisible-sorteo-anterior-2026';
+const pesoFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 0 });
 let names = [];
 let currentDraw = null;
 let toastTimer;
@@ -12,6 +15,25 @@ let routeRevision = 0;
 let initialLoad = true;
 const confetti = setupConfetti($('#confetti'), $('#motion-button'));
 const celebration = setupCelebration($('#magic-celebration'));
+const calendarFormatter = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Argentina/Buenos_Aires', year: 'numeric', month: 'numeric', day: 'numeric',
+});
+
+function updateCountdown() {
+  const parts = calendarFormatter.formatToParts(new Date());
+  const part = type => Number(parts.find(item => item.type === type).value);
+  // Compare calendar dates so the count changes at midnight in Argentina, independent of device time zone.
+  const today = Date.UTC(part('year'), part('month') - 1, part('day'));
+  const days = Math.round((Date.UTC(2026, 11, 24) - today) / 86400000);
+  $('#christmas-countdown').textContent = days > 0
+    ? `${days === 1 ? 'Falta 1 día' : `Faltan ${days} días`} para el 24/12/2026 🎄`
+    : days === 0 ? '¡Hoy es Nochebuena! 🎄' : '¡Felices fiestas! 🎄';
+}
+
+updateCountdown();
+setInterval(updateCountdown, 60000);
+addEventListener('focus', updateCountdown);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateCountdown(); });
 
 function toast(message, large = false) {
   clearTimeout(toastTimer);
@@ -31,6 +53,33 @@ function save(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; }
   catch { return false; }
 }
+
+function formatBudget(value) {
+  return `$${pesoFormatter.format(value)}`;
+}
+
+function renderBudget(value) {
+  const visible = isValidBudget(value);
+  document.querySelectorAll('[data-budget-section]').forEach(element => { element.hidden = !visible; });
+  $('.facts-strip').classList.toggle('without-budget', !visible);
+  $('.christmas-note').classList.toggle('without-budget', !visible);
+  document.querySelectorAll('[data-budget]').forEach(element => {
+    element.textContent = visible ? formatBudget(value) : '';
+  });
+}
+
+function inputBudget() {
+  const field = $('#budget');
+  return field.value === '' && !field.validity.badInput ? null : field.valueAsNumber;
+}
+
+$('#budget').addEventListener('input', () => {
+  const budget = inputBudget();
+  $('#budget-error').textContent = '';
+  $('#budget').removeAttribute('aria-invalid');
+  renderBudget(budget);
+  if (budget === null || isValidBudget(budget)) save(BUDGET_KEY, budget);
+});
 
 function renderNames() {
   const list = $('#participants-list');
@@ -119,6 +168,11 @@ function whatsappIcon() {
 
 function renderResults(focus = false) {
   if (!currentDraw) return;
+  save(PREVIOUS_DRAW_KEY, currentDraw);
+  const budget = currentDraw.budget === undefined ? DEFAULT_BUDGET : currentDraw.budget;
+  $('#budget').value = budget ?? '';
+  renderBudget(budget);
+  save(BUDGET_KEY, budget);
   $('#setup-panel').hidden = true;
   $('#results-panel').hidden = false;
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
@@ -157,8 +211,7 @@ function renderResults(focus = false) {
 🥁 ¡Redoble de tambores! Ingresá al siguiente enlace para descubrir a quién te toca regalarle esta Navidad. 👇
 🔗 ${link}
 
-💰 *Presupuesto:* hasta $70.000.
-🤫 *Misión:* mantener el secreto.
+${budget === null ? '' : `💰 *Presupuesto:* hasta ${formatBudget(budget)}.\n`}🤫 *Misión:* mantener el secreto.
 🎁 *Desafío:* sorprender con un buen regalo.
 
 ¡Que empiece la búsqueda del regalo perfecto! Usen su creatividad, activen sus habilidades de detectives y, sobre todo, ¡nada de andar revelando identidades, que el chisme arruina la magia! 😂
@@ -189,6 +242,13 @@ $('#draw-button').addEventListener('click', async () => {
     $('#names').focus();
     return;
   }
+  const budget = inputBudget();
+  if (budget !== null && !isValidBudget(budget)) {
+    $('#budget-error').textContent = 'Ingresá un presupuesto entre $1 y $999.999.999, sin centavos.';
+    $('#budget').setAttribute('aria-invalid', 'true');
+    $('#budget').focus();
+    return;
+  }
   const button = $('#draw-button');
   const original = button.innerHTML;
   button.disabled = true;
@@ -196,9 +256,15 @@ $('#draw-button').addEventListener('click', async () => {
   $('#form-error').textContent = '';
   try {
     if (!crypto.subtle) throw new Error('Para realizar el sorteo, abrí la web con HTTPS o desde localhost.');
-    const assignments = drawAssignments(names);
-    const entries = await Promise.all(assignments.map(async assignment => ({ giver: assignment.giver, token: await createToken(assignment) })));
-    currentDraw = { version: 1, edition: 2026, entries };
+    const participants = [...names];
+    let previousAssignments = [];
+    try {
+      const previous = JSON.parse(localStorage.getItem(PREVIOUS_DRAW_KEY) || 'null');
+      if (previous) previousAssignments = await Promise.all(previous.entries.map(entry => readToken(entry.token)));
+    } catch { /* A missing or unreadable history still permits a fresh random draw. */ }
+    const assignments = drawAssignments(participants, previousAssignments);
+    const entries = await Promise.all(assignments.map(async assignment => ({ giver: assignment.giver, token: await createToken({ ...assignment, budget }) })));
+    currentDraw = { version: 1, edition: 2026, budget, entries };
     const saved = save(STORAGE_KEY, currentDraw);
     renderResults(true);
     if (!saved) $('#save-note').textContent = 'Tu navegador no permite guardar el sorteo. Descargá una copia ahora para no perder los enlaces.';
@@ -279,6 +345,9 @@ async function route() {
       if (revision !== routeRevision) return;
       $('#recipient-greeting').textContent = `¡Hola, ${result.giver}!`;
       $('#recipient-name').textContent = result.recipient;
+      const budget = result.budget === undefined ? DEFAULT_BUDGET : result.budget;
+      $('#recipient-budget-row').hidden = budget === null;
+      $('#recipient-budget').textContent = budget === null ? '' : `hasta ${formatBudget(budget)}`;
       $('#reveal-content').hidden = false;
       confetti.burst();
     } catch {
@@ -298,6 +367,9 @@ async function route() {
         save(STORAGE_KEY, currentDraw);
         renderResults();
       } else {
+        const budget = JSON.parse(localStorage.getItem(BUDGET_KEY) || 'null');
+        if (budget === null || isValidBudget(budget)) $('#budget').value = budget ?? '';
+        renderBudget(inputBudget());
         const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || '[]');
         if (Array.isArray(draft) && draft.length) names = parseNames(draft.join('\n'));
         renderNames();

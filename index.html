@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#174c3c" />
-    <meta name="description" content="Sorteo de Amigo Invisible Navidad 2026. Armá el grupo, compartí los enlaces por WhatsApp y regalá una sonrisa. Presupuesto: hasta $70.000." />
+    <meta name="description" content="Sorteo de Amigo Invisible Navidad 2026. Armá el grupo, compartí los enlaces por WhatsApp y regalá una sonrisa." />
     <meta name="referrer" content="no-referrer" />
     <meta property="og:title" content="Amigo Invisible · Navidad 2026" />
-    <meta property="og:description" content="Un regalo, una sonrisa y un secreto navideño. Presupuesto: hasta $70.000." />
+    <meta property="og:description" content="Un regalo, una sonrisa y un secreto navideño. Armá tu sorteo y compartí la sorpresa." />
     <title>Amigo Invisible · Navidad 2026</title>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./styles.css" />
@@ -67,9 +67,9 @@
           </div>
         </section>
 
-        <section class="facts-strip" aria-label="Detalles del intercambio">
+        <section class="facts-strip without-budget" aria-label="Detalles del intercambio">
           <div><span class="fact-symbol" aria-hidden="true">✦</span><span>La ocasión<strong>Navidad 2026</strong></span></div>
-          <div><span class="fact-symbol" aria-hidden="true">♧</span><span>El presupuesto<strong>Hasta $70.000</strong></span></div>
+          <div data-budget-section hidden><span class="fact-symbol" aria-hidden="true">♧</span><span>El presupuesto<strong>Hasta <span data-budget></span></strong></span></div>
           <div><span class="fact-symbol" aria-hidden="true">♡</span><span>La consigna<strong>¡Guardá el secreto!</strong></span></div>
         </section>
 
@@ -97,15 +97,21 @@
                 </ul>
                 <p>Se necesitan al menos 3 personas para evitar parejas recíprocas.</p>
               </div>
+              <div class="budget-field">
+                <label for="budget">Presupuesto por regalo ($)</label>
+                <p class="field-hint" id="budget-hint">Opcional. Dejalo vacío para no indicar presupuesto. Usá pesos enteros, sin puntos ni comas.</p>
+                <input id="budget" type="number" inputmode="numeric" min="1" max="999999999" step="1" placeholder="Ej.: 70000" aria-describedby="budget-hint budget-error" />
+                <p class="form-error" id="budget-error" role="alert"></p>
+              </div>
               <div class="draw-actions"><button class="button primary draw-button" id="draw-button" type="button"><span class="gift-icon" aria-hidden="true"></span> ¡Sortear amigos invisibles!</button><p><span aria-hidden="true">✧</span> Sin parejas recíprocas. Todos regalan y reciben.</p></div>
               <button class="text-button import-button" type="button" id="import-button">¿Ya hiciste un sorteo? Recuperar una copia</button>
             </section>
-            <aside class="christmas-note">
+            <aside class="christmas-note without-budget">
               <span class="note-spark" aria-hidden="true">✳</span>
               <span class="eyebrow">QUERIDO AMIGO INVISIBLE…</span>
               <h3>Lo lindo está<br />en el detalle.</h3>
               <p>No hace falta gastar de más para regalar algo especial.</p>
-              <div class="budget-ticket"><span>TOPE POR REGALO</span><strong>$70.000</strong><span>Mucho cariño: sin límite ♡</span></div>
+              <div class="budget-ticket" data-budget-section hidden><span>TOPE POR REGALO</span><strong data-budget></strong><span>Mucho cariño: sin límite ♡</span></div>
               <p class="note-footer">Elegí con ganas.<br /> Envolvé con amor.<br /> <strong>Y no cuentes nada.</strong></p>
             </aside>
           </div>
@@ -131,14 +137,18 @@
           <p class="recipient-greeting" id="recipient-greeting"></p>
           <h2 id="reveal-title">Tu amigo invisible es…</h2>
           <div class="secret-paper"><span class="paper-caption">ESTA NAVIDAD TE TOCA REGALARLE A</span><strong id="recipient-name"></strong><span class="paper-heart" aria-hidden="true">♡</span></div>
+          <p class="christmas-countdown" id="christmas-countdown" aria-live="polite"></p>
           <p class="reveal-copy">✦ Ahora te toca hacer un poquito de magia navideña</p>
           <div class="reveal-details">
-            <div class="reveal-budget"><span aria-hidden="true">💰</span> Presupuesto: <strong>hasta $70.000</strong></div>
+            <div class="reveal-budget" id="recipient-budget-row" hidden><span aria-hidden="true">💰</span> Presupuesto: <strong id="recipient-budget"></strong></div>
             <div class="reveal-budget"><span aria-hidden="true">🤫</span> Misión: <strong>guardar el secreto</strong></div>
             <div class="reveal-budget"><span aria-hidden="true">🎁</span> Desafío: <strong>¡sorprender y sacar una sonrisa!</strong></div>
           </div>
-          <button class="button primary" type="button" id="celebrate-button">¡Que empiece la magia! <span aria-hidden="true">✧</span></button>
           <p class="secret-reminder">Este es tu enlace personal. Guardalo para volver a consultar.</p>
+          <div class="celebrate-actions">
+            <button class="button primary" type="button" id="celebrate-button">Quiero ver a Papá Noel y su renito 😂</button>
+            <img class="celebrate-image" src="./assets/img.png" width="1239" height="1254" alt="Gatito con gorro de Papá Noel y bufanda navideña" />
+          </div>
         </div>
         <div class="invalid-card" id="invalid-link" hidden><span aria-hidden="true">✉</span><h1>Este papelito no se pudo abrir</h1><p>El enlace parece estar incompleto o dañado. Pedile a quien organizó el sorteo que te reenvíe tu enlace completo.</p></div>
       </section>

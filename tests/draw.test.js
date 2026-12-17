@@ -39,6 +39,44 @@ test('todos regalan y reciben una sola vez, sin autosorteos ni parejas recíproc
   assert.throws(() => drawAssignments(['Sofi', 'Nico', 'sofi']));
 });
 
+test('descarta una mezcla idéntica a la anterior y vuelve a sortear al azar', context => {
+  const names = ['Sofi', 'Nico', 'Belén'];
+  const previous = [
+    { giver: 'Sofi', recipient: 'Nico' },
+    { giver: 'Nico', recipient: 'Belén' },
+    { giver: 'Belén', recipient: 'Sofi' },
+  ];
+  // First sample repeats the prior valid draw; the second is the other valid three-person draw.
+  const randomValues = [0, 0, 1, 0];
+  context.mock.method(crypto, 'getRandomValues', buffer => {
+    assert.ok(randomValues.length > 0);
+    buffer[0] = randomValues.shift();
+    return buffer;
+  });
+  assert.deepEqual(drawAssignments(names, previous), [
+    { giver: 'Sofi', recipient: 'Belén' },
+    { giver: 'Nico', recipient: 'Sofi' },
+    { giver: 'Belén', recipient: 'Nico' },
+  ]);
+  assert.equal(randomValues.length, 0);
+});
+
+test('renueva las asignaciones con el mismo grupo, aunque cambie el orden de los nombres', () => {
+  for (const count of [3, 4, 5, 20, 100]) {
+    const names = Array.from({ length: count }, (_, i) => `Persona ${i}`);
+    let previous = drawAssignments(names);
+    for (let iteration = 0; iteration < 20; iteration++) {
+      const next = drawAssignments([...names].reverse(), previous);
+      const previousRecipients = new Map(previous.map(({ giver, recipient }) => [giver, recipient]));
+      assert.ok(next.some(({ giver, recipient }) => previousRecipients.get(giver) !== recipient));
+      assert.equal(new Set(next.map(({ recipient }) => recipient)).size, count);
+      const nextRecipients = new Map(next.map(({ giver, recipient }) => [giver, recipient]));
+      assert.ok(next.every(({ giver, recipient }) => giver !== recipient && nextRecipients.get(recipient) !== giver));
+      previous = next;
+    }
+  }
+});
+
 test('el enlace recupera solo la asignación individual y soporta Unicode', async () => {
   const assignment = { giver: 'José 🎅', recipient: 'Belén & Sofía' };
   const token = await createToken(assignment);
@@ -73,6 +111,51 @@ test('restaurar un sorteo antiguo conserva sus enlaces y resultados originales',
   const backup = { version: 1, edition: 2026, entries: legacyEntries };
   assert.deepEqual(await validateBackup(backup), backup);
   assert.deepEqual(await readToken(legacyEntries[0].token), { giver: 'Sofía', recipient: 'Nico', edition: 2026 });
+});
+
+test('el presupuesto viaja en los enlaces y se conserva al recuperar una copia', async () => {
+  const budget = 45000;
+  const assignments = drawAssignments(['Sofi', 'Nico', 'Belén']);
+  const entries = await Promise.all(assignments.map(async assignment => ({
+    giver: assignment.giver, token: await createToken({ ...assignment, budget }),
+  })));
+  for (let i = 0; i < entries.length; i++) {
+    assert.match(entries[i].token, /^v3\./);
+    assert.deepEqual(await readToken(entries[i].token), { ...assignments[i], budget, edition: 2026 });
+  }
+  const backup = { version: 1, edition: 2026, budget, entries };
+  assert.deepEqual(await compactDraw(JSON.parse(JSON.stringify(backup))), backup);
+  const { budget: omitted, ...withoutBudget } = backup;
+  assert.deepEqual(await validateBackup(withoutBudget), backup);
+  await assert.rejects(validateBackup({ ...backup, budget: 70000 }));
+  const mixedEntries = [...entries];
+  mixedEntries[0] = { giver: assignments[0].giver, token: await createToken({ ...assignments[0], budget: 50000 }) };
+  await assert.rejects(validateBackup({ ...backup, entries: mixedEntries }));
+  for (const invalid of [0, -1, 1.5, NaN, Infinity, 1000000000, '45000']) {
+    await assert.rejects(createToken({ ...assignments[0], budget: invalid }));
+  }
+  const changedVersion = entries[0].token.replace('v3.', 'v2.');
+  await assert.rejects(readToken(changedVersion));
+});
+
+test('sin presupuesto conserva la ausencia en enlaces y copias, sin usar el importe antiguo', async () => {
+  const assignments = drawAssignments(['Sofi', 'Nico', 'Belén']);
+  const entries = await Promise.all(assignments.map(async assignment => ({
+    giver: assignment.giver, token: await createToken({ ...assignment, budget: null }),
+  })));
+  for (let i = 0; i < entries.length; i++) {
+    const link = createPersonalLink('https://ejemplo.netlify.app/', entries[i].giver, entries[i].token);
+    assert.deepEqual(await readToken(new URL(link).hash.slice('#regalo='.length)), {
+      ...assignments[i], budget: null, edition: 2026,
+    });
+  }
+  const backup = { version: 1, edition: 2026, budget: null, entries };
+  assert.deepEqual(await compactDraw(JSON.parse(JSON.stringify(backup))), backup);
+  assert.deepEqual(await validateBackup({ version: 1, edition: 2026, entries }), backup);
+  await assert.rejects(validateBackup({ ...backup, budget: 70000 }));
+  const mixedEntries = [...entries];
+  mixedEntries[0] = { giver: assignments[0].giver, token: await createToken({ ...assignments[0], budget: 70000 }) };
+  await assert.rejects(validateBackup({ version: 1, edition: 2026, entries: mixedEntries }));
 });
 
 test('compacta sorteos anteriores y añade el nombre sin cambiar las asignaciones', async () => {
